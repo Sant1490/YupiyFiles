@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mi Libro</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #ddd;
+}
+
+#toolbar {
+    background: #222;
+    padding: 10px;
+    display: none;
+}
+
+#nav {
+    text-align: center;
+    margin: 10px;
+}
+
+button {
+    margin: 5px;
+    padding: 8px;
+}
+
+#page {
+    background: white;
+    width: 80%;
+    margin: 20px auto;
+    padding: 30px;
+    min-height: 500px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="toolbar">
+    <button onclick="format('bold')">Negrita</button>
+    <button onclick="format('italic')">Cursiva</button>
+    <button onclick="changeSize(5)">A+</button>
+    <button onclick="changeSize(3)">A-</button>
+    <button onclick="addImage()">Imagen</button>
+    <button onclick="newPage()">➕ Página</button>
+    <button onclick="downloadBook()">💾 Guardar</button>
+</div>
+
+<div id="nav">
+    <button onclick="prevPage()">⬅️</button>
+    <span id="pageNumber"></span>
+    <button onclick="nextPage()">➡️</button>
+</div>
+
+<div id="page"></div>
+
+<input type="file" id="imgInput" accept="image/*" style="display:none">
+
+<script>
+const isEdit = new URLSearchParams(location.search).get("edit") === "1";
+
+const pageDiv = document.getElementById("page");
+const toolbar = document.getElementById("toolbar");
+const pageNumber = document.getElementById("pageNumber");
+
+let pages = [];
+let currentPage = 0;
+
+// Mostrar toolbar si editas
+if (isEdit) {
+    toolbar.style.display = "block";
+    pageDiv.contentEditable = true;
+}
+
+// 🔥 Cargar contenido desde book.json
+fetch("book.json")
+.then(res => res.json())
+.then(data => {
+    pages = data.pages;
+    showPage();
+});
+
+function showPage() {
+    pageDiv.innerHTML = pages[currentPage];
+    pageNumber.innerText = "Página " + (currentPage + 1) + " / " + pages.length;
+}
+
+pageDiv.addEventListener("input", () => {
+    if (isEdit) {
+        pages[currentPage] = pageDiv.innerHTML;
+    }
+});
+
+function newPage() {
+    pages.push("<h2>Nueva página</h2>");
+    currentPage = pages.length - 1;
+    showPage();
+}
+
+function nextPage() {
+    if (currentPage < pages.length - 1) {
+        currentPage++;
+        showPage();
+    }
+}
+
+function prevPage() {
+    if (currentPage > 0) {
+        currentPage--;
+        showPage();
+    }
+}
+
+function format(cmd) {
+    document.execCommand(cmd);
+}
+
+function changeSize(size) {
+    document.execCommand("fontSize", false, size);
+}
+
+function addImage() {
+    document.getElementById("imgInput").click();
+}
+
+document.getElementById("imgInput").addEventListener("change", function() {
+    const file = this.files[0];
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        document.execCommand("insertImage", false, e.target.result);
+    };
+
+    reader.readAsDataURL(file);
+});
+
+// 💾 Descargar libro actualizado
+function downloadBook() {
+    const data = JSON.stringify({ pages: pages }, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "book.json";
+    a.click();
+}
+</script>
+
+</body>
+</html>
